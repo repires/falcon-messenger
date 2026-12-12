@@ -1,6 +1,6 @@
 # falcon-messenger
 
-Webhook/API server for publishing messages to Bluesky and Discord. Designed to integrate with [super-signal](https://github.com/TradingAsBuddies/super-signal) for stock alerts.
+Webhook/API server for publishing messages to Bluesky and Discord. Designed to integrate with [sangre-signal](https://github.com/TradingAsBuddies/super-signal) for stock alerts.
 
 ## Installation
 
@@ -30,7 +30,7 @@ FALCON_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 
 # Server settings (optional)
 FALCON_HOST=0.0.0.0
-FALCON_PORT=8080
+FALCON_PORT=8085
 FALCON_DEBUG=false
 ```
 
@@ -68,7 +68,7 @@ falcon-messenger serve --env-file .env.production
 Publish a message to configured platforms.
 
 ```bash
-curl -X POST http://localhost:8080/publish \
+curl -X POST http://localhost:8085/publish \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Hello from falcon-messenger!",
@@ -84,7 +84,7 @@ curl -X POST http://localhost:8080/publish \
 | `image_url` | string | Optional. URL of image to attach |
 | `image_data` | string | Optional. Base64-encoded image data |
 | `targets` | array | Optional. Target platforms. Default: all configured |
-| `metadata` | object | Optional. Metadata for formatting (e.g., super-signal data) |
+| `metadata` | object | Optional. Metadata for formatting (e.g., sangre-signal data) |
 
 **Response:**
 
@@ -103,7 +103,7 @@ curl -X POST http://localhost:8080/publish \
 Health check endpoint.
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8085/health
 ```
 
 #### GET /config
@@ -111,7 +111,7 @@ curl http://localhost:8080/health
 Check configuration status.
 
 ```bash
-curl http://localhost:8080/config
+curl http://localhost:8085/config
 ```
 
 ### CLI Commands
@@ -125,17 +125,17 @@ falcon-messenger publish "Test message" --target bluesky
 falcon-messenger publish "Test message" --image ./chart.png --target discord
 ```
 
-### Integration with super-signal
+### Integration with sangre-signal
 
-falcon-messenger includes special formatting for super-signal stock alerts. Include metadata in your request:
+falcon-messenger includes special formatting for sangre-signal stock alerts. Include metadata in your request:
 
 ```bash
-curl -X POST http://localhost:8080/publish \
+curl -X POST http://localhost:8085/publish \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Stock alert",
     "metadata": {
-      "source": "super-signal",
+      "source": "sangre-signal",
       "ticker": "AAPL",
       "risk_count": 3,
       "risk_flags": ["High volatility", "Insider selling", "Volume spike"],
@@ -156,11 +156,11 @@ async def publish_alert(message: str, ticker: str = None):
         payload = {"message": message}
         if ticker:
             payload["metadata"] = {
-                "source": "super-signal",
+                "source": "sangre-signal",
                 "ticker": ticker,
             }
         response = await client.post(
-            "http://localhost:8080/publish",
+            "http://localhost:8085/publish",
             json=payload,
         )
         return response.json()
@@ -186,7 +186,7 @@ ruff check .
 
 ```
                     +------------------+
-                    |  super-signal    |
+                    |  sangre-signal    |
                     |  (or any app)    |
                     +--------+---------+
                              | HTTP POST

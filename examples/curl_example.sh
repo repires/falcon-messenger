@@ -1,7 +1,7 @@
 #!/bin/bash
 # Example curl commands for falcon-messenger API
 
-BASE_URL="${FALCON_URL:-http://localhost:8080}"
+BASE_URL="${FALCON_URL:-http://localhost:8085}"
 
 echo "=== falcon-messenger API Examples ==="
 echo ""
@@ -39,15 +39,15 @@ curl -s -X POST "$BASE_URL/publish" \
   }' | python3 -m json.tool
 echo ""
 
-# Message with super-signal metadata
-echo "5. Publish Stock Alert (super-signal format)"
+# Message with sangre-signal metadata
+echo "5. Publish Stock Alert (sangre-signal format)"
 echo "---------------------------------------------"
 curl -s -X POST "$BASE_URL/publish" \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Stock alert triggered",
     "metadata": {
-      "source": "super-signal",
+      "source": "sangre-signal",
       "ticker": "AAPL",
       "risk_count": 3,
       "risk_flags": ["High volatility", "Insider selling", "Volume spike"],

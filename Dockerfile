@@ -20,12 +20,12 @@ USER appuser
 
 # Default environment variables (can be overridden at runtime)
 ENV FALCON_HOST=0.0.0.0
-ENV FALCON_PORT=8080
+ENV FALCON_PORT=8085
 ENV FALCON_VERIFY_SSL=false
 ENV FALCON_POLL_INTERVAL=300
 
 # Expose the API port
-EXPOSE 8080
+EXPOSE 8085
 
 # Default command: run the recommendations scheduler
 # Override with different commands:

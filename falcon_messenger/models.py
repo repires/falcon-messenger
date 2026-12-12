@@ -15,7 +15,7 @@ class PublishRequest(BaseModel):
         None, description="Target platforms (bluesky, discord). Defaults to all configured."
     )
     metadata: Optional[dict[str, Any]] = Field(
-        None, description="Optional metadata (e.g., for super-signal integration)"
+        None, description="Optional metadata (e.g., for sangre-signal integration)"
     )
 
 
