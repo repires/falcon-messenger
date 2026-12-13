@@ -5,7 +5,7 @@ from typing import Optional
 
 import httpx
 
-from falcon_messenger.config import DiscordConfig
+from falcon_messenger.config import DiscordConfig, normalize_url
 from falcon_messenger.publishers.base import BasePublisher, PublishResult
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,10 @@ class DiscordPublisher(BasePublisher):
             config: Discord configuration with webhook URL.
         """
         self.config = config
+        # Normalize again: config may have been mutated after construction.
+        self._webhook_url = normalize_url(
+            config.webhook_url, "FALCON_DISCORD_WEBHOOK_URL"
+        )
         self._client: Optional[httpx.AsyncClient] = None
 
     @property
@@ -55,12 +59,12 @@ class DiscordPublisher(BasePublisher):
                 files = {"file": (f"image.{extension}", image, mime_type)}
                 data = {"content": message}
                 response = await client.post(
-                    f"{self.config.webhook_url}?wait=true", data=data, files=files
+                    f"{self._webhook_url}?wait=true", data=data, files=files
                 )
             else:
                 json_data = {"content": message}
                 response = await client.post(
-                    f"{self.config.webhook_url}?wait=true", json=json_data
+                    f"{self._webhook_url}?wait=true", json=json_data
                 )
 
             response.raise_for_status()
@@ -85,7 +89,7 @@ class DiscordPublisher(BasePublisher):
         """
         try:
             client = await self._get_client()
-            response = await client.get(self.config.webhook_url)
+            response = await client.get(self._webhook_url)
             return response.status_code == 200
         except Exception as e:
             logger.warning(f"Discord health check failed: {e}")

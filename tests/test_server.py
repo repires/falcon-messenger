@@ -119,7 +119,7 @@ class TestPublishEndpoint:
             assert data["results"]["discord"]["success"] is True
 
     def test_publish_with_metadata(self, client):
-        """Test publishing with super-signal metadata for formatting."""
+        """Test publishing with sangre-signal metadata for formatting."""
         with patch(
             "falcon_messenger.publishers.bluesky.BlueskyPublisher.publish",
             new_callable=AsyncMock,
@@ -134,7 +134,7 @@ class TestPublishEndpoint:
                 json={
                     "message": "Stock alert",
                     "metadata": {
-                        "source": "super-signal",
+                        "source": "sangre-signal",
                         "ticker": "AAPL",
                         "risk_count": 3,
                     },

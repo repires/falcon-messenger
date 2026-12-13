@@ -4,8 +4,31 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
+
+
+def normalize_url(value: Optional[str], field_name: str) -> Optional[str]:
+    """Strip surrounding whitespace/newlines and validate a configured URL.
+
+    Env vars (e.g. injected from docker secrets) may carry a trailing
+    newline, which makes httpx reject the URL and silently drops every
+    message. Strip it. Embedded whitespace/control characters or a
+    non-http(s) URL raise ValueError so misconfiguration fails loudly at
+    startup instead of disabling the integration silently.
+    """
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in cleaned):
+        raise ValueError(f"{field_name} contains whitespace or control characters")
+    parts = urlsplit(cleaned)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError(f"{field_name} must be an http(s) URL with a host")
+    return cleaned
 
 
 @dataclass
@@ -14,6 +37,12 @@ class BlueskyConfig:
 
     handle: Optional[str] = None
     app_password: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.handle:
+            self.handle = self.handle.strip()
+        if self.app_password:
+            self.app_password = self.app_password.strip()
 
     @property
     def is_configured(self) -> bool:
@@ -26,6 +55,11 @@ class DiscordConfig:
     """Discord configuration."""
 
     webhook_url: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        self.webhook_url = normalize_url(
+            self.webhook_url, "FALCON_DISCORD_WEBHOOK_URL"
+        )
 
     @property
     def is_configured(self) -> bool:
@@ -40,6 +74,9 @@ class FalconEndpointConfig:
     endpoint_url: Optional[str] = None
     poll_interval: int = 300  # seconds (default 5 minutes)
     verify_ssl: bool = False  # Support self-signed certificates
+
+    def __post_init__(self) -> None:
+        self.endpoint_url = normalize_url(self.endpoint_url, "FALCON_ENDPOINT_URL")
 
     @property
     def is_configured(self) -> bool:

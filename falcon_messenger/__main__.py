@@ -9,7 +9,7 @@ from typing import Optional
 import click
 
 from falcon_messenger import __version__
-from falcon_messenger.config import Settings
+from falcon_messenger.config import Settings, normalize_url
 
 
 @click.group()
@@ -226,7 +226,9 @@ def recommendations_cmd(
 
     # Override with CLI options
     if endpoint:
-        settings.falcon_endpoint.endpoint_url = endpoint
+        settings.falcon_endpoint.endpoint_url = normalize_url(
+            endpoint, "--endpoint"
+        )
     if interval:
         settings.falcon_endpoint.poll_interval = interval
 

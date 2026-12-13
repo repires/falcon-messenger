@@ -82,7 +82,7 @@ class FalconMessengerClient:
         message: Optional[str] = None,
         targets: Optional[list[str]] = None,
     ) -> dict[str, Any]:
-        """Publish a super-signal formatted stock alert.
+        """Publish a sangre-signal formatted stock alert.
 
         Args:
             ticker: Stock ticker symbol.
@@ -95,7 +95,7 @@ class FalconMessengerClient:
             API response with results for each target.
         """
         metadata = {
-            "source": "super-signal",
+            "source": "sangre-signal",
             "ticker": ticker,
             "risk_flags": risk_flags,
             "risk_count": len(risk_flags),
