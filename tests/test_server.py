@@ -8,6 +8,16 @@ from falcon_messenger.publishers.base import PublishResult
 from falcon_messenger.server import create_app
 
 
+class TestRootRedirect:
+    """Tests for the root redirect."""
+
+    def test_root_redirects_to_docs(self, client):
+        """Test that root endpoint redirects to /docs."""
+        response = client.get("/", follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "/docs"
+
+
 class TestHealthEndpoint:
     """Tests for the /health endpoint."""
 
@@ -119,7 +129,7 @@ class TestPublishEndpoint:
             assert data["results"]["discord"]["success"] is True
 
     def test_publish_with_metadata(self, client):
-        """Test publishing with super-signal metadata for formatting."""
+        """Test publishing with sangre-signal metadata for formatting."""
         with patch(
             "falcon_messenger.publishers.bluesky.BlueskyPublisher.publish",
             new_callable=AsyncMock,
@@ -134,7 +144,7 @@ class TestPublishEndpoint:
                 json={
                     "message": "Stock alert",
                     "metadata": {
-                        "source": "super-signal",
+                        "source": "sangre-signal",
                         "ticker": "AAPL",
                         "risk_count": 3,
                     },

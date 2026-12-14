@@ -15,11 +15,11 @@ class SuperSignalFormatter(BaseFormatter):
             metadata: The metadata to check.
 
         Returns:
-            True if source is 'super-signal'.
+            True if source is 'super-signal' or 'sangre-signal'.
         """
         if not metadata:
             return False
-        return metadata.get("source") == "super-signal"
+        return metadata.get("source") in ("super-signal", "sangre-signal")
 
     def format(self, message: str, metadata: Optional[dict[str, Any]] = None) -> str:
         """Format a super-signal alert for social media.
