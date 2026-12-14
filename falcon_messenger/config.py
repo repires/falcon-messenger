@@ -32,6 +32,17 @@ class DiscordConfig:
         """Check if Discord is configured."""
         return bool(self.webhook_url)
 
+    def __post_init__(self) -> None:
+        """Validate Discord configuration after initialization."""
+        if self.webhook_url is None:
+            return  # Optional configuration
+        # Check for whitespace and newlines
+        if any(c in self.webhook_url for c in ("\n", "\r", " ")):
+            raise ValueError("Discord webhook URL cannot contain whitespace or newlines")
+        # Basic URL validation
+        if not self.webhook_url.startswith(("http://", "https://")):
+            raise ValueError("Discord webhook URL must start with http:// or https://")
+
 
 @dataclass
 class FalconEndpointConfig:
@@ -79,7 +90,7 @@ class Settings:
         )
 
         discord = DiscordConfig(
-            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL"),
+            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL", "").strip() or None,
         )
 
         falcon_endpoint = FalconEndpointConfig(
