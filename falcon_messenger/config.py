@@ -30,7 +30,13 @@ class DiscordConfig:
     @property
     def is_configured(self) -> bool:
         """Check if Discord is configured."""
-        return bool(self.webhook_url)
+        return bool(self.webhook_url and self.webhook_url.strip())
+
+    def validate_url(self) -> bool:
+        """Validate that Discord webhook URL has no whitespace."""
+        if not self.webhook_url:
+            return True  # Empty is acceptable for now
+        return not any(c.isspace() for c in self.webhook_url)
 
 
 @dataclass
@@ -79,7 +85,7 @@ class Settings:
         )
 
         discord = DiscordConfig(
-            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL"),
+            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL", "").strip(),
         )
 
         falcon_endpoint = FalconEndpointConfig(
