@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 
 from falcon_messenger import __version__
 from falcon_messenger.config import Settings
-from falcon_messenger.formatters import SuperSignalFormatter
+from falcon_messenger.formatters import SangreSignalFormatter
 from falcon_messenger.models import (
     ConfigCheckResponse,
     HealthResponse,
@@ -31,7 +31,7 @@ class PublisherManager:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.publishers: dict[str, BasePublisher] = {}
-        self.formatters = [SuperSignalFormatter()]
+        self.formatters = [SangreSignalFormatter()]
 
     async def initialize(self) -> None:
         """Initialize configured publishers."""

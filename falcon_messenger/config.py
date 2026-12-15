@@ -47,6 +47,32 @@ class FalconEndpointConfig:
         return bool(self.endpoint_url)
 
 
+def _env(key: str, default: Optional[str] = None) -> Optional[str]:
+    """Get an environment variable, stripped of surrounding whitespace.
+
+    Blank (whitespace-only) values are treated as unset and return None.
+    This prevents trailing newlines or spaces in credential values (e.g. a
+    Discord webhook URL copied with a trailing newline) from breaking URLs
+    at runtime.
+    """
+    value = os.getenv(key, default)
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+def _is_valid_url(value: str) -> bool:
+    """Return True if value is an absolute http(s) URL."""
+    try:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value)
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    except Exception:  # pragma: no cover
+        return False
+
+
 @dataclass
 class Settings:
     """Application settings loaded from environment variables."""
@@ -74,24 +100,31 @@ class Settings:
             load_dotenv()
 
         bluesky = BlueskyConfig(
-            handle=os.getenv("FALCON_BLUESKY_HANDLE"),
-            app_password=os.getenv("FALCON_BLUESKY_APP_PASSWORD"),
+            handle=_env("FALCON_BLUESKY_HANDLE"),
+            app_password=_env("FALCON_BLUESKY_APP_PASSWORD"),
         )
 
         discord = DiscordConfig(
-            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL"),
+            webhook_url=_env("FALCON_DISCORD_WEBHOOK_URL"),
         )
 
+        # Validate configured webhook URL
+        if discord.webhook_url and not _is_valid_url(discord.webhook_url):
+            raise ValueError(
+                f"Invalid FALCON_DISCORD_WEBHOOK_URL: {discord.webhook_url!r}. "
+                "Must be a valid http:// or https:// URL."
+            )
+
         falcon_endpoint = FalconEndpointConfig(
-            endpoint_url=os.getenv("FALCON_ENDPOINT_URL"),
-            poll_interval=int(os.getenv("FALCON_POLL_INTERVAL", "300")),
-            verify_ssl=os.getenv("FALCON_VERIFY_SSL", "").lower() in ("true", "1", "yes"),
+            endpoint_url=_env("FALCON_ENDPOINT_URL"),
+            poll_interval=int(_env("FALCON_POLL_INTERVAL", "300") or "300"),
+            verify_ssl=(_env("FALCON_VERIFY_SSL") or "").lower() in ("true", "1", "yes"),
         )
 
         return cls(
-            host=os.getenv("FALCON_HOST", "0.0.0.0"),
-            port=int(os.getenv("FALCON_PORT", "8080")),
-            debug=os.getenv("FALCON_DEBUG", "").lower() in ("true", "1", "yes"),
+            host=_env("FALCON_HOST", "0.0.0.0") or "0.0.0.0",
+            port=int(_env("FALCON_PORT", "8080") or "8080"),
+            debug=(_env("FALCON_DEBUG") or "").lower() in ("true", "1", "yes"),
             bluesky=bluesky,
             discord=discord,
             falcon_endpoint=falcon_endpoint,
