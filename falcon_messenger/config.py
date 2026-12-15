@@ -27,6 +27,11 @@ class DiscordConfig:
 
     webhook_url: Optional[str] = None
 
+    def __post_init__(self):
+        """Strip whitespace/newlines from webhook URL to handle trailing \n in config."""
+        if self.webhook_url:
+            self.webhook_url = self.webhook_url.strip()
+
     @property
     def is_configured(self) -> bool:
         """Check if Discord is configured."""

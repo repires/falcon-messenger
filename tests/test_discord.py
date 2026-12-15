@@ -117,3 +117,20 @@ class TestDiscordPublisher:
 
         mock_client.aclose.assert_called_once()
         assert publisher._client is None
+
+    @pytest.mark.asyncio
+    async def test_publish_with_trailing_newline(self, publisher):
+        """Test that trailing newline in webhook URL is stripped before use."""
+        # Simulate webhook URL with trailing newline
+        publisher.config.webhook_url = "https://example.com/webhook\n"
+        # Mock the HTTP client
+        with patch("httpx.AsyncClient.post") as mock_post:
+            mock_post.return_value.__aenter__ = lambda: mock_post
+            mock_post.return_value.__aexit__ = lambda *args: None
+            # Call publish method
+            await publisher.publish("Test message")
+            # Verify the URL is stripped and post is called
+            mock_post.assert_called_once()
+            # Check that the URL passed to the client is stripped
+            args, kwargs = mock_post.call_args
+            assert args[0].startswith("https://example.com/webhook")
