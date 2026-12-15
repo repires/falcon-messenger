@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+from falcon_messenger.config import DiscordConfig
 from falcon_messenger.publishers.discord import DiscordPublisher
 
 
@@ -117,3 +118,28 @@ class TestDiscordPublisher:
 
         mock_client.aclose.assert_called_once()
         assert publisher._client is None
+
+    @pytest.mark.asyncio
+    async def test_publish_newline_stripping(self):
+        """Test that trailing newline is stripped from webhook URL."""
+        publisher = DiscordPublisher(
+            DiscordConfig(
+                webhook_url="https://discord.com/api/webhooks/123456/test-token\n",
+            )
+        )
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"id": "123456789"}
+        mock_response.raise_for_status = MagicMock()
+
+        with patch.object(publisher, "_get_client", new_callable=AsyncMock) as mock_get_client:
+            mock_client = MagicMock()
+            mock_client.post = AsyncMock(return_value=mock_response)
+            mock_get_client.return_value = mock_client
+
+            result = await publisher.publish("Test message with newline")
+
+            assert result.success is True
+            assert result.message_id == "123456789"
+            mock_client.post.assert_called_once()
