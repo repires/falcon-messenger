@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+from falcon_messenger.config import DiscordConfig
 from falcon_messenger.publishers.discord import DiscordPublisher
 
 
@@ -20,6 +21,12 @@ class TestDiscordPublisher:
     def test_name(self, publisher):
         """Test that publisher name is correct."""
         assert publisher.name == "discord"
+
+    def test_config_strips_whitespace(self):
+        """Test that DiscordConfig strips whitespace from webhook_url."""
+        config = DiscordConfig(webhook_url="  https://discord.com/webhook  \n")
+        assert config.webhook_url == "https://discord.com/webhook"
+        assert config.is_configured
 
     @pytest.mark.asyncio
     async def test_publish_text_only(self, publisher):

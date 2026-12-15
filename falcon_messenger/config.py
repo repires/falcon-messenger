@@ -1,5 +1,6 @@
 """Configuration management for Falcon Messenger."""
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -7,6 +8,7 @@ from typing import Optional
 
 from dotenv import load_dotenv
 
+logger = logging.getLogger(__name__)
 
 @dataclass
 class BlueskyConfig:
@@ -26,6 +28,17 @@ class DiscordConfig:
     """Discord configuration."""
 
     webhook_url: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        """Strip whitespace from webhook_url and log if modified."""
+        if self.webhook_url is not None:
+            stripped = self.webhook_url.strip()
+            if stripped != self.webhook_url:
+                logger.warning(
+                    "Discord webhook_url had whitespace stripped. "
+                    "Check your FALCON_DISCORD_WEBHOOK_URL environment variable."
+                )
+            self.webhook_url = stripped
 
     @property
     def is_configured(self) -> bool:
