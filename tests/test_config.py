@@ -10,6 +10,7 @@ from falcon_messenger.config import (
     normalize_url,
 )
 from falcon_messenger.formatters import SuperSignalFormatter
+from falcon_messenger.recommendations import RecommendationsScheduler
 
 WEBHOOK = "https://discord.com/api/webhooks/123456/test-token"
 
@@ -79,3 +80,14 @@ def test_formatter_accepts_sangre_and_legacy_super_signal():
     assert not formatter.can_handle({"source": "other-app"})
     assert not formatter.can_handle(None)
     assert not formatter.can_handle({})
+
+
+def test_scheduler_normalizes_webhook_url():
+    scheduler = RecommendationsScheduler(
+        None, WEBHOOK + "\n", check_finviz=False, track_posted=False
+    )
+    assert scheduler.discord_webhook_url == WEBHOOK
+    scheduler_none = RecommendationsScheduler(
+        None, None, check_finviz=False, track_posted=False
+    )
+    assert scheduler_none.discord_webhook_url is None

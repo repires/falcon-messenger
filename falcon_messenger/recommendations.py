@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 import httpx
 
-from falcon_messenger.config import FalconEndpointConfig
+from falcon_messenger.config import FalconEndpointConfig, normalize_url
 
 logger = logging.getLogger(__name__)
 
@@ -446,7 +446,7 @@ class RecommendationsScheduler:
     def __init__(
         self,
         fetcher: RecommendationsFetcher,
-        discord_webhook_url: str,
+        discord_webhook_url: Optional[str],
         poll_interval: int = 300,
         min_rvol: float = 2.0,
         min_volume: int = 1_000_000,
@@ -467,7 +467,9 @@ class RecommendationsScheduler:
             state_file: Optional path for state file.
         """
         self.fetcher = fetcher
-        self.discord_webhook_url = discord_webhook_url.strip()
+        self.discord_webhook_url = normalize_url(
+            discord_webhook_url, "FALCON_DISCORD_WEBHOOK_URL"
+        )
         self.poll_interval = poll_interval
         self.min_rvol = min_rvol
         self.min_volume = min_volume
