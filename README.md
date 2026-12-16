@@ -1,6 +1,6 @@
 # falcon-messenger
 
-Webhook/API server for publishing messages to Bluesky and Discord. Designed to integrate with [super-signal](https://github.com/TradingAsBuddies/super-signal) for stock alerts.
+Webhook/API server for publishing messages to Bluesky and Discord. Designed to integrate with [sangre-signal](https://github.com/TradingAsBuddies/sangre-signal) for stock alerts.
 
 ## Installation
 
@@ -33,6 +33,12 @@ FALCON_HOST=0.0.0.0
 FALCON_PORT=8080
 FALCON_DEBUG=false
 ```
+
+`FALCON_PORT=8080` is the **container** port the server listens on. What you curl from the
+host is the **host** port of the `ports` mapping instead, e.g. `docker-compose` `"8085:8080"`
+or `podman run -p 8085:8080` maps host port `8085` to the container port `8080`. On a
+deployment published that way, read every `http://localhost:8080/...` example below as
+`http://localhost:8085/...`.
 
 ### Getting Credentials
 
@@ -84,7 +90,7 @@ curl -X POST http://localhost:8080/publish \
 | `image_url` | string | Optional. URL of image to attach |
 | `image_data` | string | Optional. Base64-encoded image data |
 | `targets` | array | Optional. Target platforms. Default: all configured |
-| `metadata` | object | Optional. Metadata for formatting (e.g., super-signal data) |
+| `metadata` | object | Optional. Metadata for formatting (e.g., sangre-signal data) |
 
 **Response:**
 
@@ -125,9 +131,9 @@ falcon-messenger publish "Test message" --target bluesky
 falcon-messenger publish "Test message" --image ./chart.png --target discord
 ```
 
-### Integration with super-signal
+### Integration with sangre-signal
 
-falcon-messenger includes special formatting for super-signal stock alerts. Include metadata in your request:
+falcon-messenger includes special formatting for sangre-signal stock alerts. Include metadata in your request:
 
 ```bash
 curl -X POST http://localhost:8080/publish \
@@ -135,7 +141,7 @@ curl -X POST http://localhost:8080/publish \
   -d '{
     "message": "Stock alert",
     "metadata": {
-      "source": "super-signal",
+      "source": "sangre-signal",
       "ticker": "AAPL",
       "risk_count": 3,
       "risk_flags": ["High volatility", "Insider selling", "Volume spike"],
@@ -156,7 +162,7 @@ async def publish_alert(message: str, ticker: str = None):
         payload = {"message": message}
         if ticker:
             payload["metadata"] = {
-                "source": "super-signal",
+                "source": "sangre-signal",
                 "ticker": ticker,
             }
         response = await client.post(
@@ -186,7 +192,7 @@ ruff check .
 
 ```
                     +------------------+
-                    |  super-signal    |
+                    |  sangre-signal   |
                     |  (or any app)    |
                     +--------+---------+
                              | HTTP POST

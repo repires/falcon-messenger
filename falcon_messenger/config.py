@@ -1,11 +1,33 @@
 """Configuration management for Falcon Messenger."""
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
+
+
+def _clean_url(value: Optional[str]) -> Optional[str]:
+    """Strip whitespace from a URL; a blank value counts as unset.
+
+    Secrets are often created with ``echo value | podman secret create``, which
+    stores a trailing newline. httpx rejects a URL carrying it outright, so the
+    target goes silent: every health check fails and nothing is published.
+    """
+    if value is None:
+        return None
+    return value.strip() or None
+
+
+def _is_usable_url(url: str) -> bool:
+    """Whether a URL is absolute and points at an http(s) host."""
+    parts = urlparse(url)
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
 
 
 @dataclass
@@ -27,6 +49,9 @@ class DiscordConfig:
 
     webhook_url: Optional[str] = None
 
+    def __post_init__(self) -> None:
+        self.webhook_url = _clean_url(self.webhook_url)
+
     @property
     def is_configured(self) -> bool:
         """Check if Discord is configured."""
@@ -40,6 +65,9 @@ class FalconEndpointConfig:
     endpoint_url: Optional[str] = None
     poll_interval: int = 300  # seconds (default 5 minutes)
     verify_ssl: bool = False  # Support self-signed certificates
+
+    def __post_init__(self) -> None:
+        self.endpoint_url = _clean_url(self.endpoint_url)
 
     @property
     def is_configured(self) -> bool:
@@ -88,7 +116,7 @@ class Settings:
             verify_ssl=os.getenv("FALCON_VERIFY_SSL", "").lower() in ("true", "1", "yes"),
         )
 
-        return cls(
+        settings = cls(
             host=os.getenv("FALCON_HOST", "0.0.0.0"),
             port=int(os.getenv("FALCON_PORT", "8080")),
             debug=os.getenv("FALCON_DEBUG", "").lower() in ("true", "1", "yes"),
@@ -96,6 +124,29 @@ class Settings:
             discord=discord,
             falcon_endpoint=falcon_endpoint,
         )
+        settings.validate_targets()
+        return settings
+
+    def validate_targets(self) -> list[str]:
+        """Validate the URLs of every configured target.
+
+        Runs at startup so a malformed URL is reported once, loudly, instead of
+        surfacing as a cryptic httpx error on every health check while the
+        target stays silently dead.
+
+        Returns:
+            Human-readable problems; empty when every configured target is usable.
+        """
+        problems = []
+        for name, url in (
+            ("discord", self.discord.webhook_url),
+            ("falcon_endpoint", self.falcon_endpoint.endpoint_url),
+        ):
+            if url is not None and not _is_usable_url(url):
+                problems.append(f"{name} URL is not usable: {url!r}")
+        for problem in problems:
+            logger.error(problem)
+        return problems
 
     def get_configured_targets(self) -> list[str]:
         """Get list of configured publishing targets."""
