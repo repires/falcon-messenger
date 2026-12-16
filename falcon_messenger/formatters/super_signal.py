@@ -1,4 +1,4 @@
-"""Formatter for super-signal stock alerts."""
+"""Formatter for sangre-signal (formerly super-signal) stock alerts."""
 
 from typing import Any, Optional
 
@@ -6,23 +6,23 @@ from falcon_messenger.formatters.base import BaseFormatter
 
 
 class SuperSignalFormatter(BaseFormatter):
-    """Formatter for super-signal stock alert messages."""
+    """Formatter for sangre-signal (formerly super-signal) stock alert messages."""
 
     def can_handle(self, metadata: Optional[dict[str, Any]]) -> bool:
-        """Check if metadata indicates a super-signal alert.
+        """Check if metadata indicates a sangre-signal alert.
 
         Args:
             metadata: The metadata to check.
 
         Returns:
-            True if source is 'super-signal'.
+            True if source is 'sangre-signal' (legacy 'super-signal' also accepted).
         """
         if not metadata:
             return False
-        return metadata.get("source") == "super-signal"
+        return metadata.get("source") in ("sangre-signal", "super-signal")
 
     def format(self, message: str, metadata: Optional[dict[str, Any]] = None) -> str:
-        """Format a super-signal alert for social media.
+        """Format a sangre-signal alert for social media.
 
         Args:
             message: The original message text.
@@ -110,7 +110,7 @@ def format_stock_alert(
     """
     formatter = SuperSignalFormatter()
     metadata = {
-        "source": "super-signal",
+        "source": "sangre-signal",
         "ticker": ticker,
         "risk_flags": risk_flags or [],
         "risk_count": len(risk_flags) if risk_flags else 0,

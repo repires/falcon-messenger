@@ -4,8 +4,31 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
+
+
+def normalize_url(value: Optional[str], field_name: str) -> Optional[str]:
+    """Strip surrounding whitespace from a configured URL.
+
+    Env vars and secret stores often carry a trailing newline; left in
+    place it makes every request fail with "Invalid non-printable ASCII
+    character in URL" and silently disables the target. Blank values
+    normalize to None (not configured); whitespace embedded in the URL
+    or a non-http(s) scheme is a hard error at startup.
+    """
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in cleaned):
+        raise ValueError(f"{field_name} contains whitespace or control characters: {value!r}")
+    parts = urlsplit(cleaned)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError(f"{field_name} is not a valid http(s) URL: {value!r}")
+    return cleaned
 
 
 @dataclass
@@ -14,6 +37,13 @@ class BlueskyConfig:
 
     handle: Optional[str] = None
     app_password: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        # Credentials from env/secrets may carry a trailing newline.
+        if self.handle is not None:
+            self.handle = self.handle.strip() or None
+        if self.app_password is not None:
+            self.app_password = self.app_password.strip() or None
 
     @property
     def is_configured(self) -> bool:
@@ -26,6 +56,9 @@ class DiscordConfig:
     """Discord configuration."""
 
     webhook_url: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        self.webhook_url = normalize_url(self.webhook_url, "FALCON_DISCORD_WEBHOOK_URL")
 
     @property
     def is_configured(self) -> bool:
@@ -40,6 +73,9 @@ class FalconEndpointConfig:
     endpoint_url: Optional[str] = None
     poll_interval: int = 300  # seconds (default 5 minutes)
     verify_ssl: bool = False  # Support self-signed certificates
+
+    def __post_init__(self) -> None:
+        self.endpoint_url = normalize_url(self.endpoint_url, "FALCON_ENDPOINT_URL")
 
     @property
     def is_configured(self) -> bool:

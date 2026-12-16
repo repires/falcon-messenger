@@ -467,7 +467,7 @@ class RecommendationsScheduler:
             state_file: Optional path for state file.
         """
         self.fetcher = fetcher
-        self.discord_webhook_url = discord_webhook_url
+        self.discord_webhook_url = discord_webhook_url.strip()
         self.poll_interval = poll_interval
         self.min_rvol = min_rvol
         self.min_volume = min_volume
