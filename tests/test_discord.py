@@ -117,3 +117,29 @@ class TestDiscordPublisher:
 
         mock_client.aclose.assert_called_once()
         assert publisher._client is None
+
+    @pytest.mark.asyncio
+    async def test_publish_handles_url_with_whitespace(self, discord_config):
+        """Test that publisher works when config URL had whitespace (now stripped)."""
+        # Create config with trailing newline - simulates secret with trailing newline
+        config = type(discord_config)(
+            webhook_url="https://discord.com/api/webhooks/123/token\n"
+        )
+        # Config should have stripped the newline
+        assert config.webhook_url == "https://discord.com/api/webhooks/123/token"
+
+        publisher = DiscordPublisher(config)
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"id": "123456789"}
+        mock_response.raise_for_status = MagicMock()
+
+        with patch.object(publisher, "_get_client", new_callable=AsyncMock) as mock_get_client:
+            mock_client = MagicMock()
+            mock_client.post = AsyncMock(return_value=mock_response)
+            mock_get_client.return_value = mock_client
+
+            result = await publisher.publish("Test message")
+
+            assert result.success is True
+            assert result.message_id == "123456789"
