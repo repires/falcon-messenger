@@ -48,6 +48,7 @@ class DiscordPublisher(BasePublisher):
         """
         try:
             client = await self._get_client()
+        message = message.strip()
 
             if image:
                 mime_type = image_mime_type or "image/png"
