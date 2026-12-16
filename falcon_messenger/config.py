@@ -15,6 +15,13 @@ class BlueskyConfig:
     handle: Optional[str] = None
     app_password: Optional[str] = None
 
+    def __post_init__(self) -> None:
+        """Strip whitespace from config values to prevent silent failures."""
+        if self.handle is not None:
+            self.handle = self.handle.strip()
+        if self.app_password is not None:
+            self.app_password = self.app_password.strip()
+
     @property
     def is_configured(self) -> bool:
         """Check if Bluesky is configured."""
@@ -26,6 +33,11 @@ class DiscordConfig:
     """Discord configuration."""
 
     webhook_url: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        """Strip whitespace from webhook URL to prevent silent failures."""
+        if self.webhook_url is not None:
+            self.webhook_url = self.webhook_url.strip()
 
     @property
     def is_configured(self) -> bool:
@@ -40,6 +52,11 @@ class FalconEndpointConfig:
     endpoint_url: Optional[str] = None
     poll_interval: int = 300  # seconds (default 5 minutes)
     verify_ssl: bool = False  # Support self-signed certificates
+
+    def __post_init__(self) -> None:
+        """Strip whitespace from endpoint URL to prevent silent failures."""
+        if self.endpoint_url is not None:
+            self.endpoint_url = self.endpoint_url.strip()
 
     @property
     def is_configured(self) -> bool:
