@@ -79,7 +79,7 @@ class Settings:
         )
 
         discord = DiscordConfig(
-            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL"),
+            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL", "").strip(),
         )
 
         falcon_endpoint = FalconEndpointConfig(
